@@ -23,8 +23,11 @@ export class Expense {
   @Column()
   familyId: string;
 
-  @Column()
-  paidByMemberId: string;
+  @Column({ type: "enum", enum: ["member", "general"] })
+  assigneeKind: "member" | "general";
+
+  @Column({ type: "uuid", nullable: true })
+  assigneeUserId: string | null;
 
   @Column()
   categoryId: string;
@@ -46,6 +49,13 @@ export class CreateExpenseDto {
   @IsUUID()
   categoryId: string;
 
+  @IsIn(["member", "general"])
+  assigneeKind: "member" | "general";
+
+  @ValidateIf((dto: CreateExpenseDto) => dto.assigneeKind === "member")
+  @IsUUID()
+  assigneeUserId?: string;
+
   @IsOptional()
   @IsString()
   @MaxLength(500)
@@ -53,7 +63,7 @@ export class CreateExpenseDto {
 }
 ```
 
-Pas de `familyId`, `paidByMemberId` ni `status` dans ce DTO.
+Pas de `familyId`, de sens libre ni de `status` dans ce DTO. `assigneeKind: "general"` laisse `assigneeUserId` vide. L'année et le mois se déduisent de `spentOn`.
 
 ## Service
 

@@ -4,8 +4,8 @@ description: >-
   Guide le développement du client family-expenses : Next.js 16, React 19,
   TypeScript strict, Tailwind v4, Shadcn/UI, Zustand, TanStack React Query,
   Axios, Zod, NextAuth v5, Vitest et Playwright. Utiliser pour toute tâche
-  dans client/ — pages, composants, stores, hooks, auth, schémas Zod, familles,
-  dépenses, ou tests.
+  dans client/ — pages, composants, stores, hooks, auth, schémas Zod, foyers,
+  mouvements, catégories ou tests.
 ---
 
 # Client Stack — family-expenses
@@ -23,7 +23,7 @@ Compléments UI : lucide-react, sonner, next-themes. Les ajouter avec le premier
 
 Next.js 16 **App Router** — `src/app/`. Pas de Pages Router.
 
-Le starter actuel est encore `client/app/` sans `src/`. Au premier vrai écran, déplacer vers `client/src/app/` et pointer `@/*` vers `./src/*`. Ne pas créer un second routeur à côté.
+Le routeur est `client/src/app/`. L'alias `@/*` pointe vers `./src/*`. Ne pas créer un second routeur à côté.
 
 ## Séparation des responsabilités
 
@@ -31,14 +31,25 @@ Le starter actuel est encore `client/app/` sans `src/`. Au premier vrai écran, 
 |--------|-------|------|
 | UI | React 19 + shadcn/ui | Rendu, événements |
 | État client | Zustand | Période, filtres, sheet, sélection |
-| État serveur | TanStack React Query | Famille, membres, dépenses, catégories |
+| État serveur | TanStack React Query | Foyer, membres, mouvements, catégories |
 | HTTP | Axios | REST vers le serveur NestJS |
 | Validation | Zod | Formulaires + parsing des réponses |
 | Auth | NextAuth v5 | Session, guards, JWT |
 | Tests unitaires | Vitest | Schémas, stores, utils, hooks |
-| Tests e2e | Playwright | Auth, famille, dépenses |
+| Tests e2e | Playwright | Auth, foyer, mouvements |
 
-**Ne jamais** mettre les dépenses, la famille ou les membres dans Zustand. Query = source de vérité serveur. Zustand = UI.
+**Ne jamais** mettre les mouvements, le foyer ou les membres dans Zustand. Query = source de vérité serveur. Zustand = UI.
+
+## Domaine
+
+Un mouvement porte un montant en centimes, une date calendaire, une catégorie du foyer et un affectataire.
+
+- Le **sens** (entrée ou sortie) vient de la catégorie.
+- L'**année** et le **mois** sont ceux de `spentOn` (`YYYY-MM-DD`). Pas une seconde date à côté.
+- L'**affectataire** est un membre actif du foyer, ou le pot commun `general`.
+- **General** n'est pas un compte : pas d'email, pas de mot de passe, pas d'adhésion.
+- Une catégorie porte un sens `in` ou `out`. Elle n'a ni membre, ni groupe.
+- La création du foyer crée une seule catégorie : **Salaire ou Revenus**, sens entrée. Aucune autre n'est semée.
 
 ## Conventions
 
@@ -51,16 +62,18 @@ Le starter actuel est encore `client/app/` sans `src/`. Au premier vrai écran, 
 7. `userId`, `familyId` et `role` viennent de la session NextAuth, jamais d'un champ formulaire.
 8. Montants en **centimes entiers**. Pas d'addition de floats dans l'UI.
 9. Diff minimal, style du fichier respecté.
-10. Pages session ou dépenses : dynamiques. Ne pas mettre ces données dans un cache statique.
+10. Pages session ou mouvements : dynamiques. Ne pas mettre ces données dans un cache statique.
 
 ## Interdit
 
 - Pages Router (`src/pages/` comme arbre de routes)
 - `fetch` / axios dans `useEffect` (passer par un hook Query)
-- Dépenses, famille ou membres dans Zustand ou `localStorage`
-- Générer le code famille côté client
-- Suppression physique d'une dépense (utiliser `void`)
-- Afficher ou muter les données d'une autre famille
+- Mouvements, foyer ou membres dans Zustand ou `localStorage`
+- Générer le code foyer côté client
+- Créer un utilisateur « General »
+- Semer Alimentation, Logement ou une autre catégorie avec le foyer
+- Suppression physique d'un mouvement (utiliser `void`)
+- Afficher ou muter les données d'un autre foyer
 - Enum TypeScript figé comme seule liste de catégories
 
 ## Commandes

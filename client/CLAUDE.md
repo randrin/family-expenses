@@ -21,14 +21,14 @@ App Router (`src/app/`). Pas de dossier `pages/` comme routeur.
 - **Schémas** Zod : `src/schemas/`.
 - **Auth** : `src/auth/auth.ts` (NextAuth v5, JWT).
 
-Le starter actuel est `client/app/` sans `src/`. Déplacer vers `src/app/` avant d'ajouter des features. Ne pas poser les dépenses dans un store ou dans `localStorage`.
+Le routeur est `src/app/`. L'alias `@/*` pointe vers `./src/*`. Ne pas poser les mouvements dans un store ou dans `localStorage`.
 
 ## Règles métier
 
 1. Pages protégées = session NextAuth. `userId` = `session.user.id`.
 2. Un utilisateur appartient à un seul foyer. Le code à 5 chiffres vient de l'API.
-3. Dépense en centimes > 0. Statut `posted` ou `void`. Pas de delete.
-4. Catégories du foyer (`name`, `color`), créées par le propriétaire.
+3. Mouvement en centimes > 0, affectataire membre ou `general`. Statut `posted` ou `void`. Pas de delete.
+4. Catégories du foyer. Sens entrée ou sortie, sans membre ni groupe. Seule catégorie automatique : **Salaire ou Revenus**.
 5. Isolation : uniquement les ressources du foyer de la session.
 
 ## Principes

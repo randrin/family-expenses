@@ -7,10 +7,12 @@ alwaysApply: false
 # Server — Règles métier
 
 - Une adhésion active par utilisateur. Le code foyer à 5 chiffres est généré par l'API.
-- Dépense : `amountMinor` entier > 0, date UTC non future, catégorie du même foyer.
-- Cycle `posted` → `void`. Pas de DELETE, pas de modification du montant.
-- Devise figée dès la première dépense `posted`.
-- Catégories du foyer, propriétaire seulement. Suppression refusée si une dépense les référence.
+- Mouvement : centimes > 0, date UTC non future, catégorie du foyer, affectataire membre actif ou `general`.
+- Année et mois lus sur `spentOn`. Sens lu sur la catégorie.
+- Sens de la catégorie : entrée ou sortie. Pas de membre, pas de groupe.
+- Même transaction que le foyer : catégorie **Salaire ou Revenus**, sens `in`. Rien d'autre.
+- Cycle `posted` → `void`. Pas de DELETE. General n'est pas un utilisateur.
+- Devise figée dès le premier mouvement `posted`.
 - Autre foyer → 404. Action propriétaire par un membre → 403.
 
 Détail : `.cursor/skills/server-stack/business-rules.md`

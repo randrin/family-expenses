@@ -47,16 +47,16 @@ Le schéma Zod refuse un montant nul, négatif ou avec plus de deux décimales *
 ## Zustand — UI uniquement
 
 ```ts
-type ExpenseFilters = {
-  from: string;
-  to: string;
+type MovementFilters = {
+  year: number;
+  month?: number;
   categoryId?: string;
-  memberId?: string;
+  assignee?: "general" | string;
   note: string;
 };
 
 type ExpensesUiState = {
-  filters: ExpenseFilters;
+  filters: MovementFilters;
   isFormOpen: boolean;
   selectedExpenseId: string | null;
   openCreate: () => void;
@@ -64,30 +64,36 @@ type ExpensesUiState = {
 };
 ```
 
-La liste des dépenses n'est pas dans ce store.
+La liste des mouvements n'est pas dans ce store. General n'est pas un utilisateur du store.
 
 ## Zod
 
 ```ts
 export const expenseStatusSchema = z.enum(["posted", "void"]);
 
-export const createExpenseSchema = z.object({
+export const assigneeSchema = z.union([
+  z.object({ kind: z.literal("member"), userId: z.string().uuid() }),
+  z.object({ kind: z.literal("general") }),
+]);
+
+export const createMovementSchema = z.object({
   amountMinor: z.number().int().positive(),
   spentOn: z.string().regex(/^\d{4}-\d{2}-\d{2}$/),
   categoryId: z.string().uuid(),
+  assignee: assigneeSchema,
   note: z.string().trim().max(500).optional(),
 });
 ```
 
-`familyId` et `paidByMemberId` ne sont pas des champs du formulaire.
+`familyId` ne vient pas du formulaire. L'année et le mois se lisent sur `spentOn`. Le sens se lit sur la catégorie.
 
 ## Query
 
 ```ts
-export const expenseKeys = {
-  all: ["expenses"] as const,
-  list: (filters: ExpenseFilters) => [...expenseKeys.all, filters] as const,
+export const movementKeys = {
+  all: ["movements"] as const,
+  list: (filters: MovementFilters) => [...movementKeys.all, filters] as const,
 };
 ```
 
-Une mutation réussie invalide `expenseKeys.all`. Le skeleton suit `isPending`, pas un état vide.
+Une mutation réussie invalide `movementKeys.all`. Le skeleton suit `isPending`, pas un état vide.

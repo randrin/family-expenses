@@ -50,9 +50,10 @@ client/src/
 
 ### Métier
 - Un utilisateur, un foyer. Code à 5 chiffres généré par l'API.
-- Dépense : `posted` → `void`. Pas de suppression.
-- Catégories du foyer, pas un enum figé.
-- Totaux sans les dépenses `void`.
+- Mouvement : sens de la catégorie, année et mois de `spentOn`, affectataire membre ou `general`.
+- General n'est pas un compte. Une catégorie a un sens, entrée ou sortie, sans membre ni groupe.
+- Création du foyer : uniquement **Salaire ou Revenus**.
+- `posted` → `void`. Pas de suppression. Totaux sans les mouvements `void`.
 
 ### Tests
 - Vitest : schemas, stores, utils, conversion centimes

@@ -8,10 +8,13 @@ alwaysApply: false
 
 - Hors `/` et `/auth/*` : session NextAuth. `userId` et `familyId` viennent de la session.
 - Un utilisateur, un foyer. Code à 5 chiffres généré par l'API.
-- Dépense : `amountMinor` entier > 0, date calendaire non future, catégorie du foyer.
+- Mouvement : centimes > 0, date calendaire non future, catégorie du foyer, affectataire membre ou `general`.
+- Année et mois = ceux de `spentOn`. Sens = celui de la catégorie (`in` ou `out`).
+- General est un pot commun, pas un compte.
+- Catégorie : sens entrée ou sortie. Pas de membre, pas de groupe.
+- Création du foyer : seule catégorie automatique, **Salaire ou Revenus** (entrée).
 - Statuts : `posted` → `void`. Les totaux ignorent `void`. Pas de delete.
-- Catégories du foyer, gérées par le propriétaire. Pas d'enum figé.
-- Devise choisie à la création du foyer, figée après la première dépense `posted`.
+- Devise figée après le premier mouvement `posted`.
 
 Détail : `.cursor/skills/client-stack/business-rules.md`
 

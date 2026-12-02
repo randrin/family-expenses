@@ -80,15 +80,13 @@ client/
 
 ## État actuel
 
-Le dépôt n'a que le starter Next.js : `client/app/`, Tailwind v4, TypeScript `strict`, alias `@/*` → `./*`. Pas encore de `src/`, shadcn, Zustand, Query, Axios, Zod, NextAuth, Vitest ni Playwright.
-
-Ne pas ajouter de feature dans `client/app/` sans le déplacement vers `src/app/`.
+Le client est sur `src/app/`, alias `@/*` → `./src/*`. Le socle est branché : shadcn (`Button`, `cn`), Zustand, TanStack Query, Axios, Zod, NextAuth v5. Les écrans compte, foyer, membres et catégories sont en place. Vitest et Playwright ne sont pas encore installés. L'écran des mouvements n'est pas fait.
 
 ## Flux de données
 
 1. **Lecture** — la page appelle `useExpenses()` → Query → `expensesApi` → Axios. Afficher `isPending` / `isError` / `data`.
 2. **Écriture** — formulaire → Zod `safeParse` → `useCreateExpense().mutate` → invalidation `expenseKeys`. Toast succès ou erreur.
-3. **UI** — période, filtres, sheet, dépense sélectionnée → `expenses.store`.
+3. **UI** — année, mois, filtres, sheet, mouvement sélectionné → `expenses.store`. L'affectataire `general` est un filtre, pas un utilisateur.
 4. **Auth** — session NextAuth → interceptor Axios (`Authorization: Bearer`). Sans session : redirection `/auth/signin`. Sans `familyId` : `/family/new` ou `/family/join`.
 5. **Filtres** — la période et les filtres font partie du `queryKey` quand le serveur filtre. Zustand ne recopie pas la liste.
 

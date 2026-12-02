@@ -52,9 +52,9 @@ server/
 
 ## État actuel
 
-Le dossier `server/` est le starter NestJS 12 : `AppModule`, contrôleur de santé, Vitest, oxlint, `ObserveModule`. Pas de TypeORM, JWT, PostgreSQL ni module métier.
+Le socle et le foyer sont en place : TypeORM (`synchronize: false`), JWT, `POST /auth/refresh`, création et jointure de foyer, lecture et mise à jour du foyer courant. La création du foyer insère **Salaire ou Revenus** dans la même transaction. `GET /auth/me` renvoie `familyId` et `role` de l'adhésion active.
 
-Ne pas poser le métier dans `app.controller.ts`. Ajouter un module par feature. Laisser `ObserveModule` tel quel : ce n'est pas le domaine.
+Les membres actifs se lisent sur `GET /families/current/members`, avec le pot commun `general` à part, sans compte. Le propriétaire retire un membre en posant `leftAt`. `POST /families/current/leave` ferme l'adhésion et resign le JWT ; le seul propriétaire reçoit 409. Les catégories du foyer se gèrent sur `/categories` : lecture pour tout membre, écriture réservée au propriétaire. Le sens est entrée ou sortie. Pas de membre, pas de groupe. La suppression est refusée tant qu'un mouvement référence la catégorie. Le module mouvements n'est pas encore créé. Ne pas poser le métier dans `app.controller.ts`. Ajouter un module par feature. Laisser `ObserveModule` tel quel : ce n'est pas le domaine.
 
 ## Auth JWT
 
@@ -62,11 +62,12 @@ Ne pas poser le métier dans `app.controller.ts`. Ajouter un module par feature.
 2. `POST /auth/login` — email + password. Même message si l'email est inconnu ou le mot de passe faux.
 3. `GET /auth/me` — profil sans password, avec `familyId` et `role` de l'adhésion active.
 4. `POST /auth/refresh` — relit l'adhésion et resign un JWT. À appeler après création, jointure ou départ.
-5. Stratégie `passport-jwt`, header `Authorization: Bearer`.
-6. Payload : `{ sub, email }`. `familyId` et `role` ne sont pas la source de vérité : le service relit l'adhésion active avant d'écrire.
-7. NextAuth côté client appelle ces routes. Cette API ne pose pas le cookie NextAuth.
+5. `POST /families` crée le foyer et, dans la même transaction, la catégorie **Salaire ou Revenus** (sens `in`).
+6. Stratégie `passport-jwt`, header `Authorization: Bearer`.
+7. Payload : `{ sub, email }`. `familyId` et `role` ne sont pas la source de vérité : le service relit l'adhésion active avant d'écrire.
+8. NextAuth côté client appelle ces routes. Cette API ne pose pas le cookie NextAuth.
 
-Routes publiques : `POST /auth/register`, `POST /auth/login`. Tout le reste : `@UseGuards(JwtAuthGuard)`.
+Routes publiques : `GET /`, `POST /auth/register`, `POST /auth/login`. Tout le reste passe par la garde JWT globale.
 
 ## TypeORM
 

@@ -6,11 +6,11 @@ Le client applique ces règles **avant** l'appel API. L'API reste la source de v
 
 | Acteur | Peut | Ne peut pas |
 |--------|------|-------------|
-| Visiteur | Voir `/`, s'inscrire, se connecter | Voir un foyer ou des dépenses |
-| Utilisateur sans foyer | Créer un foyer ou le rejoindre avec un code | Saisir une dépense |
-| Membre | Créer et annuler **ses** dépenses, lire celles du foyer, lire les membres | Modifier le foyer, gérer les catégories, retirer un membre |
+| Visiteur | Voir `/`, s'inscrire, se connecter | Voir un foyer ou des mouvements |
+| Utilisateur sans foyer | Créer un foyer ou le rejoindre avec un code | Saisir un mouvement |
+| Membre | Créer un mouvement, annuler ceux qu'il a saisis, lire le foyer | Modifier le foyer, gérer les catégories, retirer un membre |
 | Propriétaire | Tout le membre, plus profil du foyer, catégories, retrait d'un membre | Voir ou modifier un autre foyer |
-| Client | Valider, afficher, muter via API | Calculer un code foyer, convertir une devise, effacer une dépense |
+| Client | Valider, afficher, muter via API | Calculer un code foyer, convertir une devise, effacer un mouvement, créer un compte General |
 
 Un utilisateur appartient à **un seul** foyer.
 
@@ -28,12 +28,20 @@ Un utilisateur appartient à **un seul** foyer.
 1. **Nom** obligatoire après `trim()`, **≥ 5** caractères. Le client envoie le nom tel que saisi ; la casse d'affichage suit la réponse API.
 2. **Pays** et **adresse** obligatoires à la création.
 3. **Code** : 5 chiffres, **créé par l'API**. Le client l'affiche et le saisit pour rejoindre un foyer. Il ne le génère pas.
-4. **Devise** : code ISO 4217 choisi à la création. Plus modifiable dès qu'une dépense `posted` existe.
+4. **Devise** : code ISO 4217 choisi à la création. Plus modifiable dès qu'un mouvement `posted` existe.
 5. Rejoindre = code exact à 5 chiffres + session. Un utilisateur qui a déjà un `familyId` ne peut pas rejoindre un second foyer.
 6. Le propriétaire ne peut pas quitter le foyer s'il est le seul propriétaire.
-7. Un membre retiré perd l'accès tout de suite. Ses dépenses restent dans le foyer.
+7. Un membre retiré perd l'accès tout de suite. Ses mouvements restent dans le foyer.
 
-## Dépenses
+## Pot commun
+
+**General** est un affectataire du foyer, pas une personne.
+
+- Pas d'inscription, pas d'email, pas de rôle, pas d'adhésion.
+- On peut lui affecter une entrée ou une sortie, comme à Daddy ou Mommy dans le classeur.
+- Il n'apparaît pas dans la liste des comptes qui se connectent.
+
+## Mouvements
 
 ### Cycle de vie
 
@@ -45,34 +53,36 @@ posted → void
 
 | Statut | Dans les totaux | Qui peut le poser |
 |--------|-----------------|-------------------|
-| `posted` | oui | le membre, sur une dépense à son nom |
-| `void` | non | l'auteur, ou le propriétaire pour n'importe quelle dépense du foyer |
+| `posted` | oui | un membre, pour le foyer |
+| `void` | non | l'auteur du mouvement, ou le propriétaire |
 
 ### Invariants
 
 1. **Montant** = entier de centimes `amountMinor` **> 0**. L'UI formate avec `Intl.NumberFormat` et la devise du foyer. Jamais de `number` en euros additionné dans un composant.
-2. **Date** `spentOn` = jour calendaire `YYYY-MM-DD`, obligatoire, **pas dans le futur**. Ce n'est pas un instant UTC.
-3. **Catégorie** obligatoire, et elle appartient au foyer courant.
-4. **Payeur** = membre courant du foyer. Défaut : le membre de la session. Pas un id saisi libre.
-5. **Note** optionnelle, ≤ 500 caractères.
-6. Une dépense `void` reste visible dans une vue « annulées », hors KPI et hors graphiques.
-7. Le client n'affiche que les dépenses renvoyées par l'API. Pas de filtre `familyId` local pour « sécuriser » l'écran.
-8. Pas de partage au centime près, pas de budget, pas de conversion de devise dans cette version.
+2. **Date** `spentOn` = jour calendaire `YYYY-MM-DD`, obligatoire, **pas dans le futur**. L'année et le mois du pointage sont ceux de cette date.
+3. **Sens** = celui de la catégorie (`in` ou `out`). Le formulaire ne le contredit pas.
+4. **Catégorie** obligatoire, et elle appartient au foyer courant.
+5. **Affectataire** = membre actif du foyer, ou `general`. Défaut : le membre de la session. `familyId` ne vient pas du formulaire.
+6. **Note** optionnelle, ≤ 500 caractères.
+7. Un mouvement `void` reste visible dans une vue « annulées », hors KPI et hors graphiques.
+8. Le client n'affiche que les mouvements renvoyés par l'API. Pas de filtre `familyId` local pour « sécuriser » l'écran.
+9. Pas de partage au centime près, pas de budget, pas de conversion de devise dans cette version.
 
 ### Forme cible
 
 ```ts
-type ExpenseStatus = "posted" | "void";
+type MovementStatus = "posted" | "void";
+type Assignee = { kind: "member"; userId: string } | { kind: "general" };
 
-interface Expense {
+interface Movement {
   id: string;
   amountMinor: number;
   currency: string;
   spentOn: string;
   categoryId: string;
-  paidByMemberId: string;
+  assignee: Assignee;
   note?: string;
-  status: ExpenseStatus;
+  status: MovementStatus;
   voidedAt?: string;
 }
 ```
@@ -80,16 +90,17 @@ interface Expense {
 ## Catégories
 
 - Appartiennent au **foyer**. Nom unique dans le foyer.
-- `name` et `color` obligatoires. Gestion réservée au propriétaire.
-- Un membre choisit une catégorie existante ; il n'en crée pas.
-- Suggestions possibles à la création du foyer, envoyées à l'API (Alimentation, Logement, Transport, Santé, Éducation, Autre). Ce n'est pas une union TypeScript fermée.
-- Supprimer une catégorie qui a des dépenses est refusé par l'API. L'UI affiche l'erreur, elle ne réassigne pas en silence.
+- `name` et `color` obligatoires. Le sens est `in` ou `out`.
+- Une catégorie porte un sens entrée ou sortie. Elle n'a ni membre, ni groupe.
+- Gestion réservée au propriétaire. Un membre choisit une catégorie existante.
+- La création du foyer ajoute **uniquement** **Salaire ou Revenus**, sens `in`. Pas de liste Alimentation, Logement, Transport, Santé, Éducation, Autre.
+- Supprimer une catégorie qui a des mouvements est refusé par l'API. L'UI affiche l'erreur, elle ne réassigne pas en silence.
 
 ## Dashboard
 
 - Période par défaut : mois calendaire en cours. Le changement de période change le `queryKey`.
 - Filtres Zustand : période, catégorie, membre, recherche dans la note.
-- KPI et graphiques = dépenses `posted` de la période uniquement.
+- KPI et graphiques = mouvements `posted` de la période uniquement. Les entrées et les sorties restent séparées.
 - Création / annulation : Sheet shadcn, Zod, puis mutation Query.
 - Feedback : toast sonner. Pas d'`alert()`.
 
@@ -101,7 +112,7 @@ interface Expense {
 | Sign up | prénom, nom, displayName, email, password ≥ 8, confirmation identique |
 | Créer un foyer | nom ≥ 5, pays, adresse, devise ISO 4217 |
 | Rejoindre | code `/^\d{5}$/` |
-| Dépense | centimes > 0, date ≤ aujourd'hui, catégorie, note ≤ 500 |
+| Mouvement | centimes > 0, date ≤ aujourd'hui, catégorie, affectataire membre ou `general`, note ≤ 500 |
 | Catégorie | nom non vide, couleur — propriétaire seulement |
 
 ## Erreurs UX

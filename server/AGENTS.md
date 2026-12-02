@@ -39,9 +39,10 @@ Compléments : bcrypt, Swagger (`/docs`), Vitest. Port **3001**.
 
 - JWT requis hors `POST /auth/register` et `POST /auth/login`.
 - Un utilisateur, une adhésion active. Code foyer à 5 chiffres généré par l'API.
-- Dépense en centimes. Cycle `posted` → `void`. Pas de DELETE.
-- Devise figée après la première dépense `posted`.
-- Catégories du foyer, propriétaire seulement.
+- Mouvement en centimes. Sens porté par la catégorie. Année et mois lus sur la date. Affectataire : membre ou `general`.
+- General n'est pas un utilisateur. Une catégorie a un sens, entrée ou sortie, sans membre ni groupe.
+- Création du foyer : catégorie **Salaire ou Revenus** dans la même transaction.
+- Cycle `posted` → `void`. Pas de DELETE. Devise figée après le premier mouvement `posted`.
 - Autre foyer → 404. Password hashé, jamais dans le JSON.
 
 ## Pattern

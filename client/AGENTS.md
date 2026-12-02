@@ -34,20 +34,21 @@ Routing : **App Router** (`src/app/`). Pas de Pages Router.
 | État serveur | TanStack Query | `src/hooks/` |
 | HTTP | Axios | `src/api/` |
 | Validation | Zod | `src/schemas/` |
-| Auth | NextAuth v5 | `src/auth/` + `app/api/auth/` |
+| Auth | NextAuth v5 | `src/auth/` + `src/app/api/auth/` |
 | Tests | Vitest / Playwright | `*.test.ts`, `e2e/` |
 
-Query = foyer, membres, catégories, dépenses. Zustand = période, filtres, sheets. Jamais les deux pour la même donnée.
+Query = foyer, membres, catégories, mouvements. Zustand = année, mois, filtres, sheets. Jamais les deux pour la même donnée.
 
-Le starter est encore `client/app/` sans `src/`. Le premier écran déplace l'arbre vers `src/app/`.
+Le routeur est `src/app/`. L'alias `@/*` pointe vers `./src/*`.
 
 ## Règles métier (résumé)
 
 - Session requise hors `/` et `/auth/*`. `userId`, `familyId`, `role` depuis la session.
 - Un utilisateur, un foyer. Code foyer à 5 chiffres **généré par l'API**.
-- Dépense : centimes entiers > 0, date calendaire non future, catégorie du foyer. `posted` → `void`. Pas de suppression.
-- Totaux = dépenses `posted` seulement. Devise du foyer, figée après la première dépense.
-- Catégories du foyer, gérées par le propriétaire.
+- Mouvement : centimes, date, catégorie, affectataire membre ou `general`. Année et mois = ceux de la date. Sens = celui de la catégorie.
+- General est un pot commun, pas un compte. Une catégorie a un sens, entrée ou sortie, sans membre ni groupe.
+- Création du foyer : seule catégorie automatique, **Salaire ou Revenus**.
+- `posted` → `void`. Pas de suppression. Totaux = mouvements `posted` seulement.
 
 ## Règles de code
 

@@ -14,7 +14,7 @@ alwaysApply: false
 | Validation | `src/schemas/` Zod |
 | Session | `src/auth/` NextAuth v5 |
 
-Le starter est `client/app/` sans `src/`. Déplacer vers `src/app/` avant les features. Layout : SessionProvider → Query → Theme.
+Le routeur est `src/app/`, alias `@/*` → `./src/*`. Layout : SessionProvider → Query → Theme.
 
 Détail : `.cursor/skills/client-stack/architecture.md`
 

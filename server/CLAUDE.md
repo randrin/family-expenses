@@ -26,14 +26,14 @@ server/src/
 
 `userId` depuis le JWT. `familyId` depuis l'adhésion active (`leftAt` null).
 
-Le starter actuel n'a que `AppModule` et Observe. Ne pas y mettre le métier, et ne pas retirer Observe.
+Le socle, le foyer, les membres et les catégories sont en place. Le module mouvements n'est pas encore créé. Ne pas y mettre le métier dans `app.controller.ts`, et ne pas retirer Observe.
 
 ## Règles métier
 
 1. Anonyme : register et login seulement.
 2. Une adhésion active par utilisateur. Code foyer généré par l'API.
-3. Dépense : centimes entiers > 0 ; `posted` → `void` ; pas de delete.
-4. Catégorie unique `(familyId, name)` ; propriétaire seulement.
+3. Mouvement : centimes entiers > 0, affectataire membre ou `general` ; `posted` → `void` ; pas de delete.
+4. Catégorie unique `(familyId, name)`. Sens entrée ou sortie, sans membre ni groupe. Création du foyer : seulement **Salaire ou Revenus**.
 5. Autre foyer → 404. Password bcrypt, jamais renvoyé.
 6. `synchronize: false`. Migrations pour le schéma.
 

@@ -4,7 +4,7 @@ description: >-
   Guide le développement backend family-expenses dans server/ : NestJS,
   TypeScript, PostgreSQL, TypeORM, JWT, class-validator et class-transformer.
   Utiliser pour toute tâche serveur — modules, controllers, services, DTOs,
-  entités, migrations, auth JWT, foyers, membres, catégories ou dépenses.
+  entités, migrations, auth JWT, foyers, membres, catégories ou mouvements.
 ---
 
 # Server Stack — family-expenses
@@ -48,17 +48,21 @@ feature/
 1. `ValidationPipe` global : `whitelist`, `forbidNonWhitelisted`, `transform: true`.
 2. Mot de passe hashé (bcrypt), jamais renvoyé.
 3. Exceptions : `NotFoundException`, `BadRequestException`, `UnauthorizedException`, `ConflictException`, `ForbiddenException`.
-4. Montants : entier `amountMinor` (centimes). Devise ISO 4217 du foyer, copiée sur la dépense.
-5. Schéma via **migrations**. `synchronize: false`.
-6. TypeScript strict. Pas de `any`. Diff minimal.
-7. Port **3001** (`PORT`), pour laisser 3000 au client Next.js.
+4. Montants : entier `amountMinor` (centimes). Devise ISO 4217 du foyer, copiée sur le mouvement.
+5. À la création du foyer, une seule catégorie automatique : **Salaire ou Revenus**, sens entrée.
+6. Affectataire : membre actif ou pot commun `general`. General n'est pas un utilisateur.
+7. Schéma via **migrations**. `synchronize: false`.
+8. TypeScript strict. Pas de `any`. Diff minimal.
+9. Port **3001** (`PORT`), pour laisser 3000 au client Next.js.
 
 ## Interdit
 
 - TypeORM ou métier dans les controllers
 - `userId`, `familyId` ou `role` acceptés depuis le client pour choisir le propriétaire
 - Générer le code foyer côté client, ou avec `Math.random`
-- Supprimer physiquement une dépense
+- Supprimer physiquement un mouvement
+- Créer un utilisateur « General »
+- Semer d'autres catégories que **Salaire ou Revenus** à la création du foyer
 - Mot de passe en clair en base ou dans le JSON
 - `synchronize: true` comme stratégie de schéma
 
