@@ -1,5 +1,23 @@
 import { Transform } from 'class-transformer';
-import { IsEmail, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
+import { IsEmail, IsIn, IsOptional, IsString, Matches, MinLength, ValidateIf } from 'class-validator';
+
+export const FAMILY_RELATIONS = [
+  'spouse',
+  'son',
+  'daughter',
+  'brother',
+  'sister',
+  'father',
+  'mother',
+  'grandfather',
+  'grandmother',
+  'grandson',
+  'granddaughter',
+  'uncle',
+  'aunt',
+  'cousin',
+  'other',
+] as const;
 
 function trimString({ value }: { value: unknown }) {
   return typeof value === 'string' ? value.trim() : value;
@@ -26,9 +44,12 @@ export class CreateInvitationDto {
   @IsEmail()
   email: string;
 
+  @IsIn(FAMILY_RELATIONS)
+  relation: (typeof FAMILY_RELATIONS)[number];
+
   @IsOptional()
   @Transform(emptyToNull)
   @ValidateIf((_, value) => value !== null && value !== undefined)
-  @Matches(/^[\d+\s().-]{6,20}$/)
+  @Matches(/^\+[1-9]\d{5,16}$/)
   phone?: string | null;
 }

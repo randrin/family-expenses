@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
-export type MembershipRole = 'owner' | 'member';
+export type MembershipRole = 'owner' | 'member' | 'child';
 
 @Entity('memberships')
 @Index('UQ_memberships_active_user', ['userId'], { unique: true, where: '"leftAt" IS NULL' })
@@ -16,6 +16,9 @@ export class Membership {
 
   @Column({ type: 'varchar' })
   role: MembershipRole;
+
+  @Column({ type: 'varchar', nullable: true })
+  relation: string | null;
 
   @Column({ type: 'timestamptz', nullable: true })
   leftAt: Date | null;

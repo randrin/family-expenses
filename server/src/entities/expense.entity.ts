@@ -34,6 +34,9 @@ export class Expense {
   @Column({ type: 'varchar', length: 500, nullable: true })
   note: string | null;
 
+  @Column({ type: 'uuid', nullable: true })
+  recurrenceId: string | null;
+
   @CreateDateColumn()
   createdAt: Date;
 

@@ -3,7 +3,7 @@
 import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
-import { acceptInvitation, createInvitation, fetchInvitation, fetchInvitations } from "@/api/invitations";
+import { acceptInvitation, createInvitation, deleteInvitation, fetchInvitation, fetchInvitations, renewInvitation, sendInvitation } from "@/api/invitations";
 import type { FamilyRole } from "@/api/families";
 import { useNotify } from "@/hooks/use-notify";
 
@@ -43,7 +43,52 @@ export function useCreateInvitation() {
       await queryClient.invalidateQueries({ queryKey: ["invitations"] });
       notify.success("members.sent");
     },
+    onError: async (error) => {
+      await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      notify.error(error);
+    },
+  });
+}
+
+export function useSendInvitation() {
+  const queryClient = useQueryClient();
+  const notify = useNotify();
+  return useMutation({
+    mutationFn: sendInvitation,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      notify.success("members.sent");
+    },
     onError: (error) => notify.error(error),
+  });
+}
+
+export function useDeleteInvitation() {
+  const queryClient = useQueryClient();
+  const notify = useNotify();
+  return useMutation({
+    mutationFn: deleteInvitation,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      notify.success("members.invitationDeleted");
+    },
+    onError: (error) => notify.error(error),
+  });
+}
+
+export function useRenewInvitation() {
+  const queryClient = useQueryClient();
+  const notify = useNotify();
+  return useMutation({
+    mutationFn: renewInvitation,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      notify.success("members.renewed");
+    },
+    onError: async (error) => {
+      await queryClient.invalidateQueries({ queryKey: ["invitations"] });
+      notify.error(error);
+    },
   });
 }
 

@@ -11,10 +11,16 @@ describe('MembersService', () => {
   const memberships = {
     find: vi.fn(),
     findOne: vi.fn(),
+    create: vi.fn((value: Partial<Membership>) => value),
     save: vi.fn(async (value: Membership) => value),
     count: vi.fn(),
   };
-  const users = { find: vi.fn(), save: vi.fn() };
+  const users = {
+    find: vi.fn(),
+    findOne: vi.fn(),
+    create: vi.fn((value: Partial<User>) => value),
+    save: vi.fn(async (value: Partial<User>) => ({ id: 'child-1', ...value })),
+  };
   const auth = { refresh: vi.fn() };
 
   beforeEach(async () => {
@@ -86,5 +92,23 @@ describe('MembersService', () => {
 
     await expect(service.remove('owner-1', 'owner-1')).rejects.toBeInstanceOf(ConflictException);
     expect(memberships.save).not.toHaveBeenCalled();
+  });
+
+  it('adds a child profile without an email or a password', async () => {
+    memberships.findOne.mockResolvedValue({ userId: 'owner-1', familyId: 'family-1', role: 'owner' });
+    users.findOne.mockResolvedValue(null);
+
+    const result = await service.createChild('owner-1', { firstName: 'Emma', lastName: 'Martin' });
+
+    expect(result).toMatchObject({ role: 'child', email: null, displayName: 'Emma Martin' });
+    expect(users.save).toHaveBeenCalledWith(expect.objectContaining({ email: null, password: null, firstName: 'Emma' }));
+    expect(memberships.save).toHaveBeenCalledWith(expect.objectContaining({ role: 'child', familyId: 'family-1' }));
+  });
+
+  it('refuses a child profile from a member', async () => {
+    memberships.findOne.mockResolvedValue({ userId: 'member-1', familyId: 'family-1', role: 'member' });
+    await expect(service.createChild('member-1', { firstName: 'Emma', lastName: 'Martin' })).rejects.toBeInstanceOf(
+      ForbiddenException,
+    );
   });
 });

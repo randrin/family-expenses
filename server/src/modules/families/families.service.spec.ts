@@ -87,6 +87,7 @@ describe('FamiliesService', () => {
       expect.objectContaining({
         name: SALARY_CATEGORY_NAME,
         direction: 'in',
+        group: 'income',
         createdByUserId: 'user-1',
       }),
     );

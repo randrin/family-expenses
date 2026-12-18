@@ -1,11 +1,12 @@
 import { api } from "@/api/client";
-import type { CategoryInput } from "@/schemas/category.schema";
+import type { CategoryGroup, CategoryInput } from "@/schemas/category.schema";
 
 export type CategoryView = {
   id: string;
   name: string;
   color: string;
   direction: "in" | "out";
+  group: CategoryGroup;
   parentId: string | null;
   createdByName: string | null;
   createdAt: string;
@@ -16,14 +17,17 @@ export type CategoryPayload = {
   name: string;
   color?: string;
   direction?: "in" | "out";
+  group?: CategoryGroup;
   parentId?: string;
 };
 
 export function toCategoryPayload(input: CategoryInput): CategoryPayload {
+  const group = input.direction === "in" ? "income" : input.group;
   return {
     name: input.name,
     color: input.color,
     direction: input.direction,
+    ...(group ? { group } : {}),
   };
 }
 

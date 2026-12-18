@@ -7,7 +7,7 @@ import {
 } from '@nestjs/common';
 import { InjectRepository } from '@nestjs/typeorm';
 import { DataSource, In, IsNull, Repository } from 'typeorm';
-import { Category, type CategoryDirection } from '../../entities/category.entity.js';
+import { Category, type CategoryDirection, type CategoryGroup } from '../../entities/category.entity.js';
 import { Membership } from '../../entities/membership.entity.js';
 import { User } from '../../entities/user.entity.js';
 import { CreateCategoryDto } from './dto/create-category.dto.js';
@@ -20,6 +20,7 @@ export type CategoryView = {
   name: string;
   color: string;
   direction: CategoryDirection;
+  group: CategoryGroup;
   parentId: string | null;
   createdByName: string | null;
   createdAt: string;
@@ -58,6 +59,7 @@ export class CategoriesService {
           name: dto.name,
           color: placed.color,
           direction: placed.direction,
+          group: placed.group,
           parentId: placed.parentId,
           createdByUserId: userId,
         }),
@@ -81,14 +83,19 @@ export class CategoriesService {
       if (dto.direction && dto.direction !== category.direction) {
         throw new BadRequestException('Subcategory follows its parent');
       }
+      if (dto.group && dto.group !== category.group) {
+        throw new BadRequestException('Subcategory follows its parent');
+      }
       category.name = dto.name ?? category.name;
       return this.saveNamed(category);
     }
 
     const direction = dto.direction ?? category.direction;
+    const group = direction === 'in' ? resolveGroup('in', dto.group) : resolveGroup('out', dto.group ?? category.group);
     category.name = dto.name ?? category.name;
     category.color = dto.color ?? category.color;
     category.direction = direction;
+    category.group = group;
 
     try {
       const saved = await this.categories.save(category);
@@ -96,9 +103,10 @@ export class CategoriesService {
         where: { familyId: membership.familyId, parentId: category.id },
       });
       for (const child of children) {
-        if (child.direction === direction && child.color === category.color) continue;
+        if (child.direction === direction && child.color === category.color && child.group === category.group) continue;
         child.direction = direction;
         child.color = category.color;
+        child.group = category.group;
         await this.categories.save(child);
       }
       const names = await this.creatorNames([saved.createdByUserId]);
@@ -117,8 +125,11 @@ export class CategoriesService {
     if (!category) throw new NotFoundException();
     const childCount = await this.categories.count({ where: { parentId: category.id } });
     if (childCount > 0) throw new ConflictException('Category still has subcategories');
-    if (await this.hasMovement(category.id)) {
+    if (await this.references('expenses', category.id)) {
       throw new ConflictException('Category still has movements');
+    }
+    if (await this.references('recurrences', category.id)) {
+      throw new ConflictException('Category still has recurrences');
     }
     await this.categories.remove(category);
     return { removed: true };
@@ -127,11 +138,11 @@ export class CategoriesService {
   private async place(
     familyId: string,
     dto: CreateCategoryDto,
-  ): Promise<{ direction: CategoryDirection; color: string; parentId: string | null }> {
+  ): Promise<{ direction: CategoryDirection; color: string; parentId: string | null; group: CategoryGroup }> {
     if (!dto.parentId) {
       if (!dto.direction) throw new BadRequestException('Direction is required');
       if (!dto.color) throw new BadRequestException('Color is required');
-      return { direction: dto.direction, color: dto.color, parentId: null };
+      return { direction: dto.direction, color: dto.color, parentId: null, group: resolveGroup(dto.direction, dto.group) };
     }
 
     const parent = await this.categories.findOne({ where: { id: dto.parentId, familyId } });
@@ -140,7 +151,10 @@ export class CategoriesService {
     if (dto.direction && dto.direction !== parent.direction) {
       throw new BadRequestException('Subcategory follows its parent');
     }
-    return { direction: parent.direction, color: parent.color, parentId: parent.id };
+    if (dto.group && dto.group !== parent.group) {
+      throw new BadRequestException('Subcategory follows its parent');
+    }
+    return { direction: parent.direction, color: parent.color, parentId: parent.id, group: parent.group };
   }
 
   private async saveNamed(category: Category): Promise<CategoryView> {
@@ -178,16 +192,16 @@ export class CategoriesService {
     return membership;
   }
 
-  private async hasMovement(categoryId: string): Promise<boolean> {
-    const tables = await this.dataSource.query<{ rel: string | null }[]>(
-      `SELECT to_regclass('public.expenses') AS rel`,
-    );
-    if (!tables[0]?.rel) return false;
+  private async references(table: 'expenses' | 'recurrences', categoryId: string): Promise<boolean> {
+    const tables = await this.dataSource.query<{ rel: string | null }[]>(`SELECT to_regclass($1) AS rel`, [
+      `public.${table}`,
+    ]);
+    if (!Array.isArray(tables) || !tables[0]?.rel) return false;
     const rows = await this.dataSource.query<{ found: number }[]>(
-      `SELECT 1 AS found FROM expenses WHERE "categoryId" = $1 LIMIT 1`,
+      `SELECT 1 AS found FROM "${table}" WHERE "categoryId" = $1 LIMIT 1`,
       [categoryId],
     );
-    return rows.length > 0;
+    return Array.isArray(rows) && rows.length > 0;
   }
 
   private toView(category: Category, names: Map<string, string>): CategoryView {
@@ -196,12 +210,25 @@ export class CategoriesService {
       name: category.name,
       color: category.color,
       direction: category.direction,
+      group: category.group,
       parentId: category.parentId ?? null,
       createdByName: category.createdByUserId ? (names.get(category.createdByUserId) ?? null) : null,
       createdAt: category.createdAt.toISOString(),
       updatedAt: category.updatedAt.toISOString(),
     };
   }
+}
+
+const SPENDING_GROUPS = new Set<CategoryGroup>(['fixed', 'flexible', 'extra', 'savings', 'tontine', 'investment']);
+
+function resolveGroup(direction: CategoryDirection, group: CategoryGroup | undefined): CategoryGroup {
+  if (direction === 'in') {
+    if (group && group !== 'income') throw new BadRequestException('Group does not match the direction');
+    return 'income';
+  }
+  if (!group) return 'flexible';
+  if (group === 'income' || !SPENDING_GROUPS.has(group)) throw new BadRequestException('Group does not match the direction');
+  return group;
 }
 
 function isUniqueViolation(error: unknown, constraint: string): boolean {

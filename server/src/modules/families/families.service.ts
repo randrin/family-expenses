@@ -150,6 +150,7 @@ export class FamiliesService {
               name: SALARY_CATEGORY_NAME,
               color: SALARY_CATEGORY_COLOR,
               direction: 'in',
+              group: 'income',
               createdByUserId: userId,
             }),
           );

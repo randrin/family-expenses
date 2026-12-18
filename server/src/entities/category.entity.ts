@@ -1,6 +1,8 @@
 import { Column, CreateDateColumn, Entity, PrimaryGeneratedColumn, Unique, UpdateDateColumn } from 'typeorm';
 
 export type CategoryDirection = 'in' | 'out';
+export const CATEGORY_GROUPS = ['fixed', 'flexible', 'extra', 'savings', 'tontine', 'investment', 'income'] as const;
+export type CategoryGroup = (typeof CATEGORY_GROUPS)[number];
 
 export const SALARY_CATEGORY_NAME = 'Salaire ou Revenus';
 export const SALARY_CATEGORY_COLOR = '#0f766e';
@@ -22,6 +24,9 @@ export class Category {
 
   @Column({ type: 'varchar' })
   direction: CategoryDirection;
+
+  @Column({ type: 'varchar', name: 'categoryGroup' })
+  group: CategoryGroup;
 
   @Column({ type: 'uuid', nullable: true })
   parentId: string | null;

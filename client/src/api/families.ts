@@ -1,5 +1,5 @@
 import { api } from "@/api/client";
-import type { CreateFamilyInput } from "@/schemas/family.schema";
+import type { CreateFamilyInput, UpdateFamilyInput } from "@/schemas/family.schema";
 
 export type FamilyRole = "owner" | "member";
 
@@ -38,7 +38,7 @@ export async function fetchCurrentFamily() {
   return data;
 }
 
-export async function updateFamily(input: CreateFamilyInput) {
+export async function updateFamily(input: UpdateFamilyInput) {
   const { data } = await api.patch<FamilyView>("/families/current", input);
   return data;
 }

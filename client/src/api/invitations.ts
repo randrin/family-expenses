@@ -1,7 +1,7 @@
 import { api } from "@/api/client";
 import type { FamilyView, RefreshedSession } from "@/api/families";
 
-export type InvitationStatus = "pending" | "accepted" | "expired";
+export type InvitationStatus = "pending" | "accepted" | "expired" | "revoked";
 
 export type InvitationView = {
   id: string;
@@ -9,8 +9,10 @@ export type InvitationView = {
   lastName: string;
   email: string;
   phone: string | null;
+  relation: string | null;
   status: InvitationStatus;
   acceptUrl: string;
+  sentAt: string | null;
   createdAt: string;
 };
 
@@ -27,6 +29,7 @@ export type InvitationInput = {
   firstName: string;
   email: string;
   phone: string | null;
+  relation: string;
 };
 
 export async function fetchInvitations() {
@@ -39,8 +42,27 @@ export async function createInvitation(input: InvitationInput) {
   return data;
 }
 
+export async function renewInvitation(id: string) {
+  const { data } = await api.post<InvitationView>(`/families/current/invitations/${id}/renew`);
+  return data;
+}
+
+export async function sendInvitation(id: string) {
+  const { data } = await api.post<InvitationView>(`/families/current/invitations/${id}/send`);
+  return data;
+}
+
+export async function deleteInvitation(id: string) {
+  await api.delete(`/families/current/invitations/${id}`);
+}
+
 export async function fetchInvitation(token: string) {
   const { data } = await api.get<InvitationPreview>(`/invitations/${token}`);
+  return data;
+}
+
+export async function registerFromInvitation(token: string, input: { firstName: string; lastName: string; password: string }) {
+  const { data } = await api.post<RefreshedSession & { family: FamilyView }>(`/invitations/${token}/register`, input);
   return data;
 }
 

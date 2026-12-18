@@ -22,10 +22,15 @@ export const joinFamilySchema = z.object({
 
 export const updateFamilySchema = z.object({
   name: z.string().trim().min(5, "validation.nameLength"),
-  country: z.string().trim().min(1, "validation.countryRequired"),
+  country: z
+    .string()
+    .trim()
+    .toUpperCase()
+    .regex(/^[A-Z]{2}$/, "validation.countryRequired"),
   address: z.string().trim(),
   currency: currencyCode,
 });
 
 export type CreateFamilyInput = z.infer<typeof createFamilySchema>;
 export type JoinFamilyInput = z.infer<typeof joinFamilySchema>;
+export type UpdateFamilyInput = z.infer<typeof updateFamilySchema>;

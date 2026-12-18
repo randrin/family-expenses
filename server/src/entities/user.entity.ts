@@ -16,11 +16,11 @@ export class User {
   @Column({ type: 'varchar', unique: true })
   displayName: string;
 
-  @Column({ type: 'varchar', unique: true })
-  email: string;
+  @Column({ type: 'varchar', unique: true, nullable: true })
+  email: string | null;
 
-  @Column({ type: 'varchar', select: false })
-  password: string;
+  @Column({ type: 'varchar', select: false, nullable: true })
+  password: string | null;
 
   @Column({ type: 'varchar', default: 'user' })
   platformRole: PlatformRole;

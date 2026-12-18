@@ -5,7 +5,7 @@ import { useSession } from "next-auth/react";
 import { useRouter } from "next/navigation";
 import { createFamily, fetchCurrentFamily, joinFamily, updateFamily } from "@/api/families";
 import { useNotify } from "@/hooks/use-notify";
-import type { CreateFamilyInput } from "@/schemas/family.schema";
+import type { CreateFamilyInput, UpdateFamilyInput } from "@/schemas/family.schema";
 
 async function storeFamilySession(
   update: (data: { accessToken: string; familyId: string | null; role: "owner" | "member" | null }) => Promise<unknown>,
@@ -64,7 +64,7 @@ export function useUpdateFamily() {
   const notify = useNotify();
 
   return useMutation({
-    mutationFn: (input: CreateFamilyInput) => updateFamily(input),
+    mutationFn: (input: UpdateFamilyInput) => updateFamily(input),
     onSuccess: async () => {
       await queryClient.invalidateQueries({ queryKey: ["family", "current"] });
       notify.success("family.updated");

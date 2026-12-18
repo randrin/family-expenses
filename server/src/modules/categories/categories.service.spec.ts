@@ -53,6 +53,7 @@ describe('CategoriesService', () => {
         name: SALARY_CATEGORY_NAME,
         color: '#0f766e',
         direction: 'in',
+        group: 'income',
         parentId: null,
         createdByUserId: 'owner-1',
         createdAt,
@@ -68,6 +69,7 @@ describe('CategoriesService', () => {
         name: SALARY_CATEGORY_NAME,
         color: '#0f766e',
         direction: 'in',
+        group: 'income',
         parentId: null,
         createdByName: 'Ada',
         createdAt: createdAt.toISOString(),
@@ -88,13 +90,32 @@ describe('CategoriesService', () => {
       name: 'Loyer',
       color: '#112233',
       direction: 'out',
+      group: 'fixed',
     });
 
     expect(result.createdByName).toBe('Ada');
     expect(result.direction).toBe('out');
     expect(categories.save).toHaveBeenCalledWith(
-      expect.objectContaining({ familyId: 'family-1', name: 'Loyer', direction: 'out', createdByUserId: 'owner-1' }),
+      expect.objectContaining({
+        familyId: 'family-1',
+        name: 'Loyer',
+        direction: 'out',
+        group: 'fixed',
+        createdByUserId: 'owner-1',
+      }),
     );
+  });
+
+  it('gives an income category the income group', async () => {
+    memberships.findOne.mockResolvedValue({ userId: 'owner-1', familyId: 'family-1', role: 'owner' });
+    await service.create('owner-1', { name: 'Salaire', color: '#112233', direction: 'in' });
+    expect(categories.save).toHaveBeenCalledWith(expect.objectContaining({ direction: 'in', group: 'income' }));
+  });
+
+  it('defaults an outflow without a group to flexible', async () => {
+    memberships.findOne.mockResolvedValue({ userId: 'owner-1', familyId: 'family-1', role: 'owner' });
+    await service.create('owner-1', { name: 'Loyer', color: '#112233', direction: 'out' });
+    expect(categories.save).toHaveBeenCalledWith(expect.objectContaining({ direction: 'out', group: 'flexible' }));
   });
 
   it('refuses creation from a member', async () => {
@@ -111,6 +132,7 @@ describe('CategoriesService', () => {
       familyId: 'family-1',
       parentId: null,
       direction: 'out',
+      group: 'flexible',
       color: '#0f766e',
     });
 
@@ -124,11 +146,12 @@ describe('CategoriesService', () => {
         name: 'Courses',
         color: '#0f766e',
         direction: 'out',
+        group: 'flexible',
         parentId: 'parent',
         createdByName: 'Ada',
       }),
     );
-    expect(categories.save).toHaveBeenCalledWith(expect.objectContaining({ color: '#0f766e' }));
+    expect(categories.save).toHaveBeenCalledWith(expect.objectContaining({ color: '#0f766e', group: 'flexible' }));
   });
 
   it('refuses a subcategory whose direction differs from its parent', async () => {
@@ -152,6 +175,7 @@ describe('CategoriesService', () => {
       familyId: 'family-1',
       parentId: null,
       direction: 'out' as const,
+      group: 'fixed' as const,
       name: 'Loyer',
       color: '#112233',
       createdByUserId: 'owner-1',

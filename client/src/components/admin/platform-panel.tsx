@@ -53,7 +53,16 @@ export function PlatformPanel() {
                 {families.data.map((family) => (
                   <tr key={family.id} className="border-b transition-colors last:border-b-0 hover:bg-muted/50">
                     <td className="p-4 align-middle font-medium">{family.name}</td>
-                    <td className="p-4 align-middle">{family.owner ? personName(family.owner) : "—"}</td>
+                    <td className="p-4 align-middle">
+                      {family.owner ? (
+                        <span className="flex flex-col">
+                          <span>{personName(family.owner)}</span>
+                          <span className="text-muted-foreground">{family.owner.email}</span>
+                        </span>
+                      ) : (
+                        "—"
+                      )}
+                    </td>
                     <td className="p-4 align-middle">{countryLabel(family.country, locale)}</td>
                     <td className="p-4 align-middle">{family.currency}</td>
                     <td className="p-4 align-middle font-mono">{family.code}</td>

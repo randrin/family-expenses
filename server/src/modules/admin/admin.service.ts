@@ -59,7 +59,7 @@ export class AdminService {
         createdAt: family.createdAt,
         memberCount: members.length,
         owner: person
-          ? { userId: person.id, firstName: person.firstName, lastName: person.lastName, email: person.email }
+          ? { userId: person.id, firstName: person.firstName, lastName: person.lastName, email: person.email ?? '' }
           : null,
       };
     });
@@ -121,7 +121,7 @@ export class AdminService {
       id: user.id,
       firstName: user.firstName,
       lastName: user.lastName,
-      email: user.email,
+      email: user.email ?? '',
       platformRole: user.platformRole === 'super-admin' ? 'super-admin' : 'user',
       familyId: membership?.familyId ?? null,
       familyName: family?.name ?? null,

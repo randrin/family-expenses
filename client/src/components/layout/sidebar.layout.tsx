@@ -6,10 +6,12 @@ import { signOut, useSession } from "next-auth/react";
 import { AppNav } from "@/components/layout/app-nav";
 import { NavUser } from "@/components/layout/nav-user";
 import { Sidebar, SidebarContent, SidebarFooter, SidebarHeader, SidebarMenu, SidebarMenuButton, SidebarMenuItem, SidebarRail } from "@/components/ui/sidebar";
+import { useCurrentFamily } from "@/hooks/use-family";
 import { useTranslator } from "@/i18n/provider";
 
 export function SidebarLayout() {
   const { data } = useSession();
+  const family = useCurrentFamily();
   const t = useTranslator();
   const name = data?.user?.name || t("nav.accountFallback");
   const email = data?.user?.email || "";
@@ -40,6 +42,7 @@ export function SidebarLayout() {
       <SidebarFooter>
         <NavUser
           user={{ name, email, initials }}
+          householdName={family.data?.name}
           onLogout={() => {
             void signOut({ callbackUrl: "/auth/signin" });
           }}

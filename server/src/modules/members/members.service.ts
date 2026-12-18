@@ -4,6 +4,7 @@ import { In, IsNull, Repository } from 'typeorm';
 import { Membership, MembershipRole } from '../../entities/membership.entity.js';
 import { User } from '../../entities/user.entity.js';
 import { AuthService } from '../auth/auth.service.js';
+import { CreateChildDto } from './dto/create-child.dto.js';
 
 export const GENERAL_ASSIGNEE = { kind: 'general' as const, displayName: 'General' };
 
@@ -12,8 +13,9 @@ export type MemberView = {
   firstName: string;
   lastName: string;
   displayName: string;
-  email: string;
+  email: string | null;
   role: MembershipRole;
+  relation: string | null;
 };
 
 @Injectable()
@@ -46,15 +48,60 @@ export class MembersService {
             displayName: person.displayName,
             email: person.email,
             role: row.role,
+            relation: row.relation ?? null,
           },
         ];
       })
       .sort((left, right) => {
-        if (left.role !== right.role) return left.role === 'owner' ? -1 : 1;
+        if (left.role !== right.role) return roleRank(left.role) - roleRank(right.role);
         return left.displayName.localeCompare(right.displayName);
       });
 
     return { members, general: GENERAL_ASSIGNEE };
+  }
+
+  async createChild(actorId: string, dto: CreateChildDto): Promise<MemberView> {
+    const actor = await this.requireActive(actorId);
+    if (actor.role !== 'owner') throw new ForbiddenException('Owner role required');
+    const firstName = dto.firstName.trim();
+    const lastName = dto.lastName.trim();
+    const base = `${firstName} ${lastName}`.replace(/\s+/g, ' ').trim();
+    let displayName = base;
+    for (let suffix = 2; suffix < 100; suffix += 1) {
+      const taken = await this.users.findOne({ where: { displayName } });
+      if (!taken) break;
+      displayName = `${base} ${suffix}`;
+    }
+    const taken = await this.users.findOne({ where: { displayName } });
+    if (taken) throw new ConflictException('Email or display name already used');
+    const person = await this.users.save(
+      this.users.create({
+        firstName,
+        lastName,
+        displayName,
+        email: null,
+        password: null,
+        platformRole: 'user',
+      }),
+    );
+    await this.memberships.save(
+      this.memberships.create({
+        userId: person.id,
+        familyId: actor.familyId,
+        role: 'child',
+        relation: null,
+        leftAt: null,
+      }),
+    );
+    return {
+      userId: person.id,
+      firstName,
+      lastName,
+      displayName,
+      email: null,
+      role: 'child',
+      relation: null,
+    };
   }
 
   async remove(actorId: string, targetUserId: string) {
@@ -94,4 +141,10 @@ export class MembersService {
     }
     return membership;
   }
+}
+
+function roleRank(role: MembershipRole): number {
+  if (role === 'owner') return 0;
+  if (role === 'member') return 1;
+  return 2;
 }

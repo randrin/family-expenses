@@ -1,7 +1,6 @@
 "use client";
 
-import { ChevronDown, ChevronRight, FolderPlus, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
-import Link from "next/link";
+import { ArrowDown, ArrowUp, ArrowUpDown, CalendarPlus, ChevronDown, ChevronRight, FolderPlus, LayoutGrid, List, Pencil, Plus, Trash2 } from "lucide-react";
 import { useState } from "react";
 import type { CategoryView } from "@/api/categories";
 import { toCategoryPayload } from "@/api/categories";
@@ -16,6 +15,16 @@ import { categorySchema, subcategorySchema } from "@/schemas/category.schema";
 import { useUiStore } from "@/stores/ui.store";
 
 const directionKey = { in: "categories.in", out: "categories.out" } as const;
+const groupKey = {
+  fixed: "categories.fixed",
+  flexible: "categories.flexible",
+  extra: "categories.extra",
+  savings: "categories.savings",
+  tontine: "categories.tontine",
+  investment: "categories.investment",
+  income: "categories.incomeGroup",
+} as const;
+const spendingGroups = ["fixed", "flexible", "extra", "savings", "tontine", "investment"] as const;
 
 export function CategoriesPanel() {
   const family = useCurrentFamily();
@@ -73,12 +82,7 @@ export function CategoriesPanel() {
   return (
     <section className="mx-auto flex w-full max-w-6xl flex-col gap-6">
       <div className="flex flex-col gap-4 sm:flex-row sm:items-center sm:justify-between">
-        <div className="flex flex-col gap-2">
-          <h1 className="text-2xl font-semibold tracking-tight">{t("categories.title")}</h1>
-          <Link href="/family" className="text-sm underline">
-            {t("members.back")}
-          </Link>
-        </div>
+        <h1 className="text-2xl font-semibold tracking-tight">{t("categories.title")}</h1>
         <div className="flex flex-wrap items-center gap-2 self-start">
           {owner ? (
             <Button type="button" onClick={openCreate}>
@@ -179,7 +183,47 @@ function groupCategories(categories: CategoryView[]) {
 }
 
 function categoryMeta(category: CategoryView, t: (key: string) => string) {
-  return { direction: t(directionKey[category.direction]) };
+  const direction = t(directionKey[category.direction]);
+  const group = category.group ? t(groupKey[category.group]) : "";
+  return { direction: group ? `${direction} · ${group}` : direction };
+}
+
+type SortColumn = "color" | "name" | "direction" | "createdBy" | "createdAt";
+type SortState = { column: SortColumn; direction: "asc" | "desc" };
+
+function sortValue(
+  category: CategoryView,
+  column: SortColumn,
+  directionLabel: (direction: CategoryView["direction"]) => string,
+): string | number {
+  switch (column) {
+    case "color":
+      return category.color;
+    case "name":
+      return category.name;
+    case "direction":
+      return directionLabel(category.direction);
+    case "createdBy":
+      return category.createdByName ?? "";
+    case "createdAt":
+      return new Date(category.createdAt).getTime();
+  }
+}
+
+function sortCategories(
+  items: CategoryView[],
+  sort: SortState | null,
+  locale: string,
+  directionLabel: (direction: CategoryView["direction"]) => string,
+): CategoryView[] {
+  if (!sort) return items;
+  const collator = new Intl.Collator(locale === "en" ? "en" : "fr", { sensitivity: "base", numeric: true });
+  return [...items].sort((left, right) => {
+    const a = sortValue(left, sort.column, directionLabel);
+    const b = sortValue(right, sort.column, directionLabel);
+    const result = typeof a === "number" && typeof b === "number" ? a - b : collator.compare(String(a), String(b));
+    return sort.direction === "asc" ? result : -result;
+  });
 }
 
 function formatStamp(value: string, locale: string) {
@@ -207,6 +251,16 @@ function CategoryTable({
   const t = useTranslator();
   const { locale } = useLocale();
   const [collapsed, setCollapsed] = useState<ReadonlySet<string>>(new Set());
+  const [sort, setSort] = useState<SortState | null>(null);
+  const directionLabel = (direction: CategoryView["direction"]) => t(directionKey[direction]);
+  const orderedRoots = sortCategories(roots, sort, locale, directionLabel);
+
+  function onSort(column: SortColumn) {
+    setSort((current) => {
+      if (current?.column !== column) return { column, direction: "asc" };
+      return { column, direction: current.direction === "asc" ? "desc" : "asc" };
+    });
+  }
 
   function toggle(id: string) {
     setCollapsed((current) => {
@@ -222,19 +276,19 @@ function CategoryTable({
       <table className="w-full text-sm">
         <thead>
           <tr className="border-b bg-muted/50">
-            <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">{t("categories.color")}</th>
-            <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">{t("categories.name")}</th>
-            <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">{t("categories.direction")}</th>
-            <th className="h-12 px-4 text-left align-middle font-medium text-muted-foreground">{t("categories.createdBy")}</th>
-            <th className="hidden h-12 px-4 text-left align-middle font-medium text-muted-foreground md:table-cell">{t("categories.dates")}</th>
+            <SortHeader label={t("categories.color")} column="color" sort={sort} onSort={onSort} />
+            <SortHeader label={t("categories.name")} column="name" sort={sort} onSort={onSort} />
+            <SortHeader label={t("categories.direction")} column="direction" sort={sort} onSort={onSort} />
+            <SortHeader label={t("categories.createdBy")} column="createdBy" sort={sort} onSort={onSort} />
+            <SortHeader label={t("categories.dates")} column="createdAt" sort={sort} onSort={onSort} className="hidden md:table-cell" />
             {owner ? (
               <th className="h-12 px-4 text-right align-middle font-medium text-muted-foreground">{t("categories.actions")}</th>
             ) : null}
           </tr>
         </thead>
         <tbody>
-          {roots.map((category) => {
-            const children = childrenByParent.get(category.id) ?? [];
+          {orderedRoots.map((category) => {
+            const children = sortCategories(childrenByParent.get(category.id) ?? [], sort, locale, directionLabel);
             const open = !collapsed.has(category.id);
             return (
               <CategoryRows
@@ -253,6 +307,34 @@ function CategoryTable({
         </tbody>
       </table>
     </div>
+  );
+}
+
+function SortHeader({
+  label,
+  column,
+  sort,
+  onSort,
+  className,
+}: {
+  label: string;
+  column: SortColumn;
+  sort: SortState | null;
+  onSort: (column: SortColumn) => void;
+  className?: string;
+}) {
+  const active = sort?.column === column;
+  const direction = active ? sort.direction : null;
+  return (
+    <th
+      aria-sort={direction === "asc" ? "ascending" : direction === "desc" ? "descending" : "none"}
+      className={`h-12 px-4 text-left align-middle font-medium text-muted-foreground ${className ?? ""}`}
+    >
+      <button type="button" className="inline-flex items-center gap-1 hover:text-foreground" onClick={() => onSort(column)}>
+        {label}
+        {direction === "asc" ? <ArrowUp className="size-3.5" /> : direction === "desc" ? <ArrowDown className="size-3.5" /> : <ArrowUpDown className="size-3.5" />}
+      </button>
+    </th>
   );
 }
 
@@ -317,15 +399,19 @@ function CategoryRows({
             </span>
           )}
         </td>
-        <td className="p-4 align-middle">{t(directionKey[row.direction])}</td>
+        <td className="p-4 align-middle">{categoryMeta(row, t).direction}</td>
         <td className="p-4 align-middle text-muted-foreground">{row.createdByName ?? "—"}</td>
         <td className="hidden p-4 align-middle text-muted-foreground md:table-cell">
           <span className="flex flex-col gap-1">
-            <span>
-              {t("categories.createdAt")} {formatStamp(row.createdAt, locale)}
+            <span className="inline-flex items-center gap-1.5" title={t("categories.createdAt")}>
+              <CalendarPlus aria-hidden className="size-3.5 shrink-0" />
+              <span className="sr-only">{t("categories.createdAt")}</span>
+              {formatStamp(row.createdAt, locale)}
             </span>
-            <span>
-              {t("categories.updatedAt")} {formatStamp(row.updatedAt, locale)}
+            <span className="inline-flex items-center gap-1.5" title={t("categories.updatedAt")}>
+              <Pencil aria-hidden className="size-3.5 shrink-0" />
+              <span className="sr-only">{t("categories.updatedAt")}</span>
+              {formatStamp(row.updatedAt, locale)}
             </span>
           </span>
         </td>
@@ -481,6 +567,8 @@ function CategoryForm({
   const create = useCreateCategory();
   const update = useUpdateCategory();
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [direction, setDirection] = useState<"in" | "out">(editing?.direction ?? "out");
+  const [group, setGroup] = useState(editing?.group ?? (editing?.direction === "in" ? "income" : "flexible"));
   const pending = create.isPending || update.isPending;
   const t = useTranslator();
 
@@ -505,7 +593,8 @@ function CategoryForm({
     const parsed = categorySchema.safeParse({
       name,
       color: formData.get("color"),
-      direction: formData.get("direction"),
+      direction,
+      ...(editing ? { group: direction === "in" ? "income" : group } : {}),
     });
     if (!parsed.success) {
       setErrors(zodFieldErrors(parsed.error));
@@ -522,7 +611,14 @@ function CategoryForm({
 
   return (
     <form action={onSubmit} className="flex flex-col gap-3 px-6 py-5">
-      <Field label={t("categories.name")} name="name" defaultValue={editing?.name ?? ""} error={errors.name ? t(errors.name) : undefined} required />
+      <Field
+        label={t("categories.name")}
+        name="name"
+        defaultValue={editing?.name ?? ""}
+        placeholder={editing ? undefined : t(child ? "categories.childNamePlaceholder" : "categories.namePlaceholder")}
+        error={errors.name ? t(errors.name) : undefined}
+        required
+      />
       {child ? null : (
         <Field label={t("categories.color")} name="color" type="color" defaultValue={editing?.color ?? "#0f766e"} error={errors.color ? t(errors.color) : undefined} required />
       )}
@@ -531,13 +627,43 @@ function CategoryForm({
           {t("categories.direction")}
           <select
             name="direction"
-            defaultValue={editing?.direction ?? "out"}
+            value={direction}
             className="h-9 rounded-md border border-input bg-background px-3"
+            onChange={(event) => {
+              const next = event.target.value === "in" ? "in" : "out";
+              setDirection(next);
+              if (next === "in") setGroup("income");
+              else if (group === "income") setGroup("flexible");
+            }}
           >
             <option value="in">{t("categories.in")}</option>
             <option value="out">{t("categories.out")}</option>
           </select>
           {errors.direction ? <span className="text-destructive">{t(errors.direction)}</span> : null}
+        </label>
+      )}
+      {child || !editing ? null : (
+        <label className="flex flex-col gap-1 text-sm">
+          {t("categories.group")}
+          {direction === "in" ? (
+            <select name="group" value="income" disabled className="h-9 rounded-md border border-input bg-background px-3">
+              <option value="income">{t("categories.incomeGroup")}</option>
+            </select>
+          ) : (
+            <select
+              name="group"
+              value={group === "income" ? "flexible" : group}
+              className="h-9 rounded-md border border-input bg-background px-3"
+              onChange={(event) => setGroup(event.target.value as typeof group)}
+            >
+              {spendingGroups.map((value) => (
+                <option key={value} value={value}>
+                  {t(groupKey[value])}
+                </option>
+              ))}
+            </select>
+          )}
+          {errors.group ? <span className="text-destructive">{t(errors.group)}</span> : null}
         </label>
       )}
       <div className="flex justify-end gap-2 border-t pt-4">

@@ -6,8 +6,9 @@ export type MemberView = {
   firstName: string;
   lastName: string;
   displayName: string;
-  email: string;
-  role: FamilyRole;
+  email: string | null;
+  role: FamilyRole | "child";
+  relation: string | null;
 };
 
 export type MembersResponse = {
@@ -17,6 +18,11 @@ export type MembersResponse = {
 
 export async function fetchMembers() {
   const { data } = await api.get<MembersResponse>("/families/current/members");
+  return data;
+}
+
+export async function createChild(input: { firstName: string; lastName: string }) {
+  const { data } = await api.post<MemberView>("/families/current/members/children", input);
   return data;
 }
 

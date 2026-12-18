@@ -12,6 +12,9 @@ import { CategoriesModule } from './modules/categories/categories.module.js';
 import { ExpensesModule } from './modules/expenses/expenses.module.js';
 import { InvitationsModule } from './modules/invitations/invitations.module.js';
 import { MembersModule } from './modules/members/members.module.js';
+import { RecurrencesModule } from './modules/recurrences/recurrences.module.js';
+import { LimitsModule } from './modules/limits/limits.module.js';
+import { TransfersModule } from './modules/transfers/transfers.module.js';
 import { AppController } from './app.controller.js';
 import { AppService } from './app.service.js';
 
@@ -28,6 +31,9 @@ export const { ObserveModule, ObserveInstrument } = createObserveModule();
     InvitationsModule,
     CategoriesModule,
     ExpensesModule,
+    LimitsModule,
+    RecurrencesModule,
+    TransfersModule,
     ObserveModule.forRoot({
       appKey: process.env.OBSERVE_APP_KEY ?? '',
       appSecret: process.env.OBSERVE_APP_SECRET ?? '',

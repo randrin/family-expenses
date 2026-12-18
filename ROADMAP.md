@@ -112,39 +112,45 @@ Les skills client et serveur décrivent le mouvement, le pot commun, les groupes
 
 ### 5. Mouvements
 
-- [ ] 5.1 Entité : `amountMinor` entier > 0, devise copiée du foyer, `spentOn` en `YYYY-MM-DD` ≤ aujourd'hui (UTC), catégorie du même foyer, affectataire, statut `posted` ou `void`.
-- [ ] 5.2 `POST /expenses` — le sens vient de la catégorie. `familyId` et l'auteur viennent de la session, pas du body.
-- [ ] 5.3 `GET /expenses` filtré par année, mois, catégorie, affectataire, statut. Un autre foyer répond 404.
-- [ ] 5.4 `POST /expenses/:id/void` — auteur ou propriétaire. `void` est terminal. Pas de DELETE, pas de modification du montant.
-- [ ] 5.5 Formulaire : euros saisis, conversion en centimes, Zod, toast. Erreurs de champ à côté du champ.
-- [ ] 5.6 Liste des mouvements du mois, avec annulation.
+- [x] 5.1 Entité : `amountMinor` entier > 0, devise copiée du foyer, `spentOn` en `YYYY-MM-DD` ≤ aujourd'hui (UTC), catégorie du même foyer, affectataire, statut `posted` ou `void`.
+- [x] 5.2 `POST /expenses` — le sens vient de la catégorie. `familyId` et l'auteur viennent de la session, pas du body.
+- [x] 5.3 `GET /expenses` filtré par année, mois, catégorie, affectataire, statut. Un autre foyer répond 404.
+- [x] 5.4 `POST /expenses/:id/void` — auteur ou propriétaire. `void` est terminal. Pas de DELETE, pas de modification du montant.
+- [x] 5.5 Formulaire : euros saisis, conversion en centimes, Zod, toast. Erreurs de champ à côté du champ.
+- [x] 5.6 Liste des mouvements du mois, avec annulation.
 
 ### 6. Vue année et indicateurs
 
 - [x] 6.1 Grille janvier–décembre : une ligne par catégorie, colonnes des mois, total annuel, moyenne mensuelle (total / 12).
-- [ ] 6.2 Filtres année, catégorie et affectataire. Le filtre change la clé de query.
-- [ ] 6.3 KPI : entrées, sorties, solde, moyenne mensuelle, part des dépenses, part restante. Les mouvements `void` sont exclus.
-- [ ] 6.4 Courbe mensuelle entrées et sorties.
-- [ ] 6.5 Répartition des sorties par groupe, une fois les groupes de l'étape 7 disponibles. Avant ça, répartition par catégorie.
+- [x] 6.2 Filtres année, catégorie et affectataire. Le filtre change la clé de query.
+- [x] 6.3 KPI : entrées, sorties, solde, moyenne mensuelle, part des dépenses, part restante. Les mouvements `void` sont exclus.
+- [x] 6.4 Courbe mensuelle entrées et sorties.
+- [x] 6.5 Répartition des sorties par groupe, une fois les groupes de l'étape 7 disponibles. Avant ça, répartition par catégorie.
 - [x] 6.6 Mois vide affiché à zéro. Pas d'état « aucune donnée » pendant le chargement.
 
 ### 7. Groupes, récurrence, graphiques par membre
 
-- [ ] 7.1 Groupe sur la catégorie : charge fixe, charge flexible, charge extra, épargne, tontine, investissement, entrée.
-- [ ] 7.2 Les KPI séparent les dépenses de consommation de l'épargne, de la tontine et de l'investissement.
-- [ ] 7.3 Graphique des sorties par membre et pour le pot commun.
-- [ ] 7.4 Opération récurrente : catégorie, montant, affectataire, jour, du mois A au mois B.
-- [ ] 7.5 Génération des mouvements `posted` du mois, sans doublon si le mois existe déjà.
+- [x] 7.1 Groupe sur la catégorie : charge fixe, charge flexible, charge extra, épargne, tontine, investissement, entrée.
+- [x] 7.2 Les KPI séparent les dépenses de consommation de l'épargne, de la tontine et de l'investissement.
+- [x] 7.3 Graphique des sorties par membre et pour le pot commun.
+- [x] 7.4 Opération récurrente : catégorie, montant, affectataire, jour, du mois A au mois B.
+- [x] 7.5 Génération des mouvements `posted` du mois, sans doublon si le mois existe déjà.
 
 ### 8. Import, report, export, enfants
 
-- [ ] 8.1 Import des feuilles 2024, 2025 et 2026 : catégorie, affectataire, mois, montant. Ignorer les cellules `#REF!`.
-- [ ] 8.2 Créer les catégories manquantes du classeur dans le foyer pendant l'import.
-- [ ] 8.3 Mapper Daddy, Mommy et General vers des membres ou le pot commun.
-- [ ] 8.4 Report du solde négatif de l'année précédente sur une catégorie de déficit.
-- [ ] 8.5 Export d'une année : grille 12 mois, totaux, moyenne.
-- [ ] 8.6 Profil enfant : soit sans login, soit compte à accès limité. Il n'est pas seulement une catégorie.
+- [x] 8.1 Import des feuilles 2024, 2025 et 2026 : catégorie, affectataire, mois, montant. Ignorer les cellules `#REF!`.
+- [x] 8.2 Créer les catégories manquantes du classeur dans le foyer pendant l'import.
+- [x] 8.3 Mapper Daddy, Mommy et General vers des membres ou le pot commun.
+- [x] 8.4 Report du solde négatif de l'année précédente sur une catégorie de déficit.
+- [x] 8.5 Export d'une année : grille 12 mois, totaux, moyenne.
+- [x] 8.6 Profil enfant : soit sans login, soit compte à accès limité. Il n'est pas seulement une catégorie.
+
+### 9. Plafonds de sortie
+
+- [x] 9.1 Plafond sur une catégorie de sortie, pour le mois ou pour l'année. Montant en centimes. Seuil d'alerte, 80 % par défaut.
+- [x] 9.2 Progression : somme des mouvements `posted` de la période, part utilisée, reste ou dépassement.
+- [x] 9.3 Alerte visible dans le foyer à l'approche du plafond, puis au dépassement. Un toast signale le passage du seuil.
 
 ## Hors de cette version
 
-Partage d'une dépense au centime près, budgets, conversion de devises. Le fichier est en euros et la devise du foyer est figée après la première écriture.
+Partage d'une dépense au centime près, conversion de devises. Le fichier est en euros et la devise du foyer est figée après la première écriture.

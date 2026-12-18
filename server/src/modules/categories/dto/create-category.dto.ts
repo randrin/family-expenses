@@ -1,6 +1,6 @@
 import { Transform } from 'class-transformer';
 import { IsIn, IsOptional, IsString, IsUUID, Matches, MinLength, ValidateIf } from 'class-validator';
-import type { CategoryDirection } from '../../../entities/category.entity.js';
+import { CATEGORY_GROUPS, type CategoryDirection, type CategoryGroup } from '../../../entities/category.entity.js';
 
 function trimString({ value }: { value: unknown }) {
   return typeof value === 'string' ? value.trim() : value;
@@ -28,4 +28,8 @@ export class CreateCategoryDto {
   @ValidateIf((dto: CreateCategoryDto) => !dto.parentId)
   @IsIn(['in', 'out'])
   direction?: CategoryDirection;
+
+  @IsOptional()
+  @IsIn(CATEGORY_GROUPS)
+  group?: CategoryGroup;
 }

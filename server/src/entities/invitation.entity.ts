@@ -1,6 +1,6 @@
 import { Column, CreateDateColumn, Entity, Index, PrimaryGeneratedColumn } from 'typeorm';
 
-export type InvitationStatus = 'pending' | 'accepted' | 'expired';
+export type InvitationStatus = 'pending' | 'accepted' | 'expired' | 'revoked';
 
 @Entity('invitations')
 @Index('UQ_invitations_pending_email', ['familyId', 'email'], {
@@ -29,6 +29,9 @@ export class Invitation {
   @Column({ type: 'varchar', nullable: true })
   phone: string | null;
 
+  @Column({ type: 'varchar', nullable: true })
+  relation: string | null;
+
   @Column({ type: 'varchar', unique: true })
   token: string;
 
@@ -43,6 +46,9 @@ export class Invitation {
 
   @Column({ type: 'timestamptz', nullable: true })
   acceptedAt: Date | null;
+
+  @Column({ type: 'timestamptz', nullable: true })
+  sentAt: Date | null;
 
   @CreateDateColumn()
   createdAt: Date;

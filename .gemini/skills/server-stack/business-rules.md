@@ -65,7 +65,7 @@ posted → void
 7. `note` optionnelle, ≤ 500 caractères.
 8. `GET /expenses` ne renvoie que le foyer de l'adhésion active. Filtres optionnels : `year`, `month`, `categoryId`, `assignee`, `status`.
 9. Les totaux, s'ils sont calculés par l'API, excluent `void`. Les entrées et les sorties ne s'additionnent pas ensemble.
-10. Pas de partage, pas de budget, pas de conversion de devise.
+10. Un plafond borne une catégorie de sortie, au mois ou à l'année. Pas de partage, pas de conversion de devise.
 
 ## Catégories
 

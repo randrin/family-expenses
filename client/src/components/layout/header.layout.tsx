@@ -15,6 +15,8 @@ const titles: Record<string, MessageKey> = {
   "/family/join": "nav.joinFamily",
   "/family/members": "nav.members",
   "/family/categories": "nav.categories",
+  "/family/charts": "nav.charts",
+  "/family/movements": "nav.movements",
 };
 
 export function HeaderLayout() {

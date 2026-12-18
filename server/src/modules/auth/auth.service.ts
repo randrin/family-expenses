@@ -53,8 +53,12 @@ export class AuthService {
       .where('user.email = :email', { email: dto.email.trim().toLowerCase() })
       .getOne();
 
-    const passwordMatches = user ? await bcrypt.compare(dto.password, user.password) : false;
+    const passwordMatches = user?.password ? await bcrypt.compare(dto.password, user.password) : false;
     if (!user || !passwordMatches) {
+      throw new UnauthorizedException(INVALID_CREDENTIALS);
+    }
+    const membership = await this.memberships.findOne({ where: { userId: user.id, leftAt: IsNull() } });
+    if (membership?.role === 'child') {
       throw new UnauthorizedException(INVALID_CREDENTIALS);
     }
 
@@ -95,9 +99,9 @@ export class AuthService {
       firstName: current.firstName,
       lastName: current.lastName,
       displayName: current.displayName,
-      email: current.email,
+      email: current.email ?? '',
       familyId: membership?.familyId ?? null,
-      role: membership?.role ?? null,
+      role: membership?.role === 'owner' || membership?.role === 'member' ? membership.role : null,
       platformRole: current.platformRole === 'super-admin' ? 'super-admin' : 'user',
     };
   }
@@ -112,7 +116,8 @@ export class AuthService {
     return this.users.save(user);
   }
 
-  private isSuperAdminEmail(email: string) {
+  private isSuperAdminEmail(email: string | null) {
+    if (!email) return false;
     const emails = this.config.get<string[]>('superAdminEmails') ?? [];
     return emails.includes(email.trim().toLowerCase());
   }

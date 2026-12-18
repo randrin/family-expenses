@@ -89,9 +89,10 @@ export function SignUpForm() {
     return <p className="text-sm text-destructive">{t("invite.missing")}</p>;
   }
   if (invitationToken && invitation.data && invitation.data.status !== "pending") {
+    const closed = invitation.data.status;
     return (
-      <p className="text-sm text-muted-foreground">
-        {t(invitation.data.status === "expired" ? "invite.expired" : "invite.accepted")}
+      <p className={`text-sm ${closed === "revoked" ? "text-destructive" : "text-muted-foreground"}`}>
+        {t(closed === "expired" ? "invite.expired" : closed === "revoked" ? "invite.revoked" : "invite.accepted")}
       </p>
     );
   }
@@ -105,7 +106,6 @@ export function SignUpForm() {
         autoComplete="given-name"
         placeholder={t("auth.firstNamePlaceholder")}
         defaultValue={locked?.firstName}
-        readOnly={Boolean(locked)}
         error={errors.firstName ? t(errors.firstName) : undefined}
       />
       <Field
@@ -114,7 +114,6 @@ export function SignUpForm() {
         autoComplete="family-name"
         placeholder={t("auth.lastNamePlaceholder")}
         defaultValue={locked?.lastName}
-        readOnly={Boolean(locked)}
         error={errors.lastName ? t(errors.lastName) : undefined}
       />
       <Field

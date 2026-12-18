@@ -7,7 +7,7 @@ import { useRouter } from "next/navigation";
 import { useEffect, useRef } from "react";
 import { leaveFamily, refreshSession } from "@/api/families";
 import { useNotify } from "@/hooks/use-notify";
-import { fetchMembers, removeMember } from "@/api/members";
+import { createChild, fetchMembers, removeMember } from "@/api/members";
 
 async function storeSession(
   update: (data: { accessToken: string; familyId: string | null; role: "owner" | "member" | null }) => Promise<unknown>,
@@ -49,6 +49,19 @@ export function useMembers() {
   }, [members.error, router, update]);
 
   return members;
+}
+
+export function useCreateChild() {
+  const queryClient = useQueryClient();
+  const notify = useNotify();
+  return useMutation({
+    mutationFn: createChild,
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["members"] });
+      notify.success("members.childSaved");
+    },
+    onError: (error) => notify.error(error),
+  });
 }
 
 export function useRemoveMember() {

@@ -23,7 +23,7 @@ export type AdminUser = {
   platformRole: PlatformRole;
   familyId: string | null;
   familyName: string | null;
-  familyRole: FamilyRole | null;
+  familyRole: FamilyRole | "child" | null;
 };
 
 export async function fetchAdminFamilies() {

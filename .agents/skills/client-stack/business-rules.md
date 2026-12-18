@@ -66,7 +66,7 @@ posted → void
 6. **Note** optionnelle, ≤ 500 caractères.
 7. Un mouvement `void` reste visible dans une vue « annulées », hors KPI et hors graphiques.
 8. Le client n'affiche que les mouvements renvoyés par l'API. Pas de filtre `familyId` local pour « sécuriser » l'écran.
-9. Pas de partage au centime près, pas de budget, pas de conversion de devise dans cette version.
+9. Un plafond borne une catégorie de sortie, au mois ou à l'année. Pas de partage au centime près, pas de conversion de devise.
 
 ### Forme cible
 

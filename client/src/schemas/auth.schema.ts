@@ -18,3 +18,15 @@ export const signUpSchema = z
     path: ["confirmPassword"],
     message: "validation.passwordMismatch",
   });
+
+export const invitationAccountSchema = z
+  .object({
+    firstName: z.string().trim().min(1, "validation.firstNameRequired"),
+    lastName: z.string().trim().min(1, "validation.lastNameRequired"),
+    password: z.string().min(8, "validation.passwordLength"),
+    confirmPassword: z.string().min(1, "validation.confirmRequired"),
+  })
+  .refine((value) => value.password === value.confirmPassword, {
+    path: ["confirmPassword"],
+    message: "validation.passwordMismatch",
+  });

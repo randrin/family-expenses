@@ -9,5 +9,9 @@ export function configuration() {
       .split(',')
       .map((email) => email.trim().toLowerCase())
       .filter((email) => email.length > 0),
+    resend: {
+      apiKey: process.env.RESEND_API_KEY,
+      fromEmail: process.env.RESEND_FROM_EMAIL ?? 'onboarding@resend.dev',
+    },
   };
 }
